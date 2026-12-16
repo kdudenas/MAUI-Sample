@@ -27,7 +27,7 @@ workflows:
       - name: Build for iOS simulator
         script: |
           export PATH="$HOME/.dotnet:$PATH"
-          dotnet build <path-to>/Fenom.App.Maui.csproj \
+          dotnet build MAUI-Sample/MAUI-Sample.csproj \
             -f net10.0-ios -c Release \
             -r iossimulator-arm64
 
