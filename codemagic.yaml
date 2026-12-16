@@ -76,11 +76,11 @@ workflows:
           dotnet workload install maui-android maui-ios
           dotnet restore "$PROJECT"
 
-      - name: Show signing check in iOS SDK
+      - name: Show signing check in iOS 27.3 SDK
         script: |
-          TARGETS=$(find "$HOME/.dotnet/packs" -name "Xamarin.Shared.targets" 2>/dev/null | head -n 1)
-          echo "File: $TARGETS"
-          sed -n '2070,2110p' "$TARGETS"
+          F="$HOME/.dotnet/packs/Microsoft.iOS.Sdk.net10.0_27.3/27.3.10074/tools/msbuild/Xamarin.Shared.targets"
+          ls -l "$F"
+          sed -n '2080,2110p' "$F"
 
       - name: Build unsigned device app
         script: |
