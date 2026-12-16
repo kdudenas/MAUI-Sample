@@ -50,3 +50,58 @@ workflows:
 
     artifacts:
       - appetize/app-simulator.zip
+      
+  ios-device-unsigned:
+    name: iOS Device (unsigned IPA for sideloading)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    triggering:
+      events:
+        - push
+    scripts:
+      - name: Install .NET 10 SDK
+        script: |
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+          bash dotnet-install.sh --channel 10.0 --install-dir "$HOME/.dotnet"
+          export PATH="$HOME/.dotnet:$PATH"
+          dotnet --version
+
+      - name: Install MAUI workloads and restore
+        script: |
+          export PATH="$HOME/.dotnet:$PATH"
+          PROJECT=$(find . -name "MAUI-Sample.csproj" -not -path "*/bin/*" -not -path "*/obj/*" | head -n 1)
+          echo "Using project: $PROJECT"
+          dotnet workload install maui-android maui-ios
+          dotnet restore "$PROJECT"
+
+      - name: Build unsigned device app
+        script: |
+          export PATH="$HOME/.dotnet:$PATH"
+          PROJECT=$(find . -name "MAUI-Sample.csproj" -not -path "*/bin/*" -not -path "*/obj/*" | head -n 1)
+          dotnet build "$PROJECT" \
+            -f net10.0-ios -c Release \
+            -r ios-arm64
+
+      - name: Package IPA
+        script: |
+          APP_DIR=$(find . -type d -name "*.app" -path "*/bin/*" -path "*ios-arm64*" -not -path "*/obj/*" | head -n 1)
+          if [ -z "$APP_DIR" ]; then
+            echo "No device .app bundle found in bin/" >&2
+            exit 1
+          fi
+          if [ ! -f "$APP_DIR/Info.plist" ]; then
+            echo "Info.plist missing from $APP_DIR" >&2
+            exit 1
+          fi
+          echo "Packaging: $APP_DIR"
+          STAGE=$(mktemp -d)
+          mkdir -p "$STAGE/Payload"
+          cp -R "$APP_DIR" "$STAGE/Payload/"
+          mkdir -p "$CM_BUILD_DIR/ipa"
+          (cd "$STAGE" && zip -qr "$CM_BUILD_DIR/ipa/MAUI-Sample.ipa" Payload)
+          unzip -l "$CM_BUILD_DIR/ipa/MAUI-Sample.ipa" | head -n 10
+
+    artifacts:
+      - ipa/MAUI-Sample.ipa
