@@ -1,0 +1,125 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+	x:Class="MAUI_Sample.Pages.MainPage"
+	xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+	xmlns:controls="clr-namespace:MAUI_Sample.Pages.Controls"
+	xmlns:models="clr-namespace:MAUI_Sample.Models"
+	xmlns:pageModels="clr-namespace:MAUI_Sample.PageModels"
+	xmlns:pullToRefresh="clr-namespace:Syncfusion.Maui.Toolkit.PullToRefresh;assembly=Syncfusion.Maui.Toolkit"
+	xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+	x:Name="OverviewPage"
+	Title="{Binding Today, StringFormat='{}{0} - MGC'}"
+	x:DataType="pageModels:MainPageModel">
+
+	<ContentPage.Behaviors>
+		<toolkit:EventToCommandBehavior
+			BindingContext="{Binding Path=BindingContext, Source={x:Reference OverviewPage}, x:DataType=ContentPage}"
+			Command="{Binding NavigatedToCommand}"
+			EventName="NavigatedTo" />
+		<toolkit:EventToCommandBehavior
+			BindingContext="{Binding Path=BindingContext, Source={x:Reference OverviewPage}, x:DataType=ContentPage}"
+			Command="{Binding NavigatedFromCommand}"
+			EventName="NavigatedFrom" />
+		<toolkit:EventToCommandBehavior
+			BindingContext="{Binding Path=BindingContext, Source={x:Reference OverviewPage}, x:DataType=ContentPage}"
+			Command="{Binding AppearingCommand}"
+			EventName="Appearing" />
+	</ContentPage.Behaviors>
+
+	<ContentPage.Resources>
+		<ResourceDictionary>
+			<toolkit:InvertedBoolConverter x:Key="InvertedBoolConverter" />
+		</ResourceDictionary>
+	</ContentPage.Resources>
+
+	<Grid>
+		<pullToRefresh:SfPullToRefresh IsRefreshing="{Binding IsRefreshing}" RefreshCommand="{Binding RefreshCommand}">
+			<pullToRefresh:SfPullToRefresh.PullableContent>
+				<ScrollView>
+					<Grid Padding="{StaticResource LayoutPadding}" RowSpacing="{StaticResource LayoutSpacing}">
+						<Grid.RowDefinitions>
+							<RowDefinition Height="Auto" />
+							<RowDefinition Height="Auto" />
+							<RowDefinition Height="Auto" />
+							<RowDefinition Height="Auto" />
+							<RowDefinition Height="Auto" />
+							<RowDefinition Height="Auto" />
+						</Grid.RowDefinitions>
+
+						<Label
+							Grid.Row="0"
+							SemanticProperties.HeadingLevel="Level1"
+							Style="{StaticResource Title2}"
+							Text="Task Categories" />
+						<controls:CategoryChart Grid.Row="1" />
+						<Label
+							Grid.Row="2"
+							SemanticProperties.HeadingLevel="Level1"
+							Style="{StaticResource Title2}"
+							Text="Projects" />
+						<CollectionView
+							x:Name="ProjectsCollectionView"
+							Grid.Row="3"
+							Margin="-7.5,0"
+							ItemsSource="{Binding Projects}"
+							MinimumHeightRequest="250"
+							SelectedItem="{Binding SelectedProject}"
+							SelectionChangedCommand="{Binding NavigateToProjectCommand, Source={RelativeSource AncestorType={x:Type pageModels:MainPageModel}}, x:DataType=pageModels:MainPageModel}"
+							SelectionChangedCommandParameter="{Binding SelectedProject}"
+							SelectionMode="Single">
+							<CollectionView.ItemsLayout>
+								<LinearItemsLayout ItemSpacing="7.5" Orientation="Horizontal" />
+							</CollectionView.ItemsLayout>
+							<CollectionView.ItemTemplate>
+								<DataTemplate x:DataType="models:Project">
+									<controls:ProjectCardView WidthRequest="200" />
+								</DataTemplate>
+							</CollectionView.ItemTemplate>
+						</CollectionView>
+						<Grid Grid.Row="4" MinimumHeightRequest="44">
+							<Label
+								SemanticProperties.HeadingLevel="Level1"
+								Style="{StaticResource Title2}"
+								Text="Tasks"
+								VerticalOptions="Center" />
+							<ImageButton
+								Aspect="Center"
+								Command="{Binding CleanTasksCommand}"
+								HeightRequest="44"
+								HorizontalOptions="End"
+								IsVisible="{Binding HasCompletedTasks}"
+								SemanticProperties.Description="Clean tasks"
+								Source="{StaticResource IconClean}"
+								VerticalOptions="Center"
+								WidthRequest="44" />
+						</Grid>
+						<CollectionView
+							x:Name="TasksCollectionView"
+							Grid.Row="5"
+							ItemsSource="{Binding Tasks}"
+							SelectedItem="{Binding SelectedTask}"
+							SelectionChangedCommand="{Binding NavigateToTaskCommand}"
+							SelectionChangedCommandParameter="{Binding SelectedTask}"
+							SelectionMode="Single">
+							<CollectionView.ItemsLayout>
+								<LinearItemsLayout ItemSpacing="15" Orientation="Vertical" />
+							</CollectionView.ItemsLayout>
+							<CollectionView.ItemTemplate>
+								<DataTemplate>
+									<controls:TaskView TaskCompletedCommand="{Binding TaskCompletedCommand, Source={RelativeSource AncestorType={x:Type pageModels:MainPageModel}}, x:DataType=pageModels:MainPageModel}" />
+								</DataTemplate>
+							</CollectionView.ItemTemplate>
+						</CollectionView>
+					</Grid>
+				</ScrollView>
+			</pullToRefresh:SfPullToRefresh.PullableContent>
+		</pullToRefresh:SfPullToRefresh>
+
+		<controls:AddButton
+			Command="{Binding AddTaskCommand}"
+			IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBoolConverter}}"
+			SemanticProperties.Description="Add task"
+			ToolTipProperties.Text="Add task" />
+	</Grid>
+</ContentPage>
