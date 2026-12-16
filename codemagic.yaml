@@ -8,7 +8,6 @@ workflows:
     triggering:
       events:
         - push
-        - manual
       branch_patterns:
         - pattern: main
     scripts:
