@@ -1,0 +1,47 @@
+workflows:
+  ios-simulator:
+    name: iOS Simulator (Appetize)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    triggering:
+      events:
+        - push
+        - manual
+      branch_patterns:
+        - pattern: main
+    scripts:
+      - name: Install .NET 10 SDK
+        script: |
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+          bash dotnet-install.sh --channel 10.0 --install-dir "$HOME/.dotnet"
+          export PATH="$HOME/.dotnet:$PATH"
+          dotnet --version
+
+      - name: Install iOS workload and restore
+        script: |
+          export PATH="$HOME/.dotnet:$PATH"
+          dotnet workload install maui-ios
+          dotnet restore MAUI-Sample/MAUI-Sample.csproj
+
+      - name: Build for iOS simulator
+        script: |
+          export PATH="$HOME/.dotnet:$PATH"
+          dotnet build <path-to>/Fenom.App.Maui.csproj \
+            -f net10.0-ios -c Release \
+            -r iossimulator-arm64
+
+      - name: Package .app for Appetize
+        script: |
+          APP_DIR=$(find . -type d -name "*.app" -path "*iossimulator*" | head -n 1)
+          if [ -z "$APP_DIR" ]; then
+            echo "No simulator .app bundle found" >&2
+            exit 1
+          fi
+          echo "Packaging: $APP_DIR"
+          mkdir -p "$CM_BUILD_DIR/appetize"
+          zip -r "$CM_BUILD_DIR/appetize/app-simulator.zip" "$APP_DIR"
+
+    artifacts:
+      - appetize/app-simulator.zip
