@@ -82,7 +82,8 @@ workflows:
           PROJECT=$(find . -name "MAUI-Sample.csproj" -not -path "*/bin/*" -not -path "*/obj/*" | head -n 1)
           dotnet build "$PROJECT" \
             -f net10.0-ios -c Release \
-            -r ios-arm64
+            -r ios-arm64 \
+            -p:EnableCodeSign=false
 
       - name: Package IPA
         script: |
