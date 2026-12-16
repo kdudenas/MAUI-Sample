@@ -18,7 +18,7 @@ workflows:
           export PATH="$HOME/.dotnet:$PATH"
           dotnet --version
 
-      - name: Install MAUI workloads and restore
+      - name: name: Install MAUI workloads and restore
         script: |
           export PATH="$HOME/.dotnet:$PATH"
           dotnet workload install maui-android maui-ios
@@ -33,14 +33,20 @@ workflows:
 
       - name: Package .app for Appetize
         script: |
-          APP_DIR=$(find . -type d -name "*.app" -path "*iossimulator*" | head -n 1)
+          APP_DIR=$(find . -type d -name "*.app" -path "*/bin/*" -path "*iossimulator*" -not -path "*/obj/*" | head -n 1)
           if [ -z "$APP_DIR" ]; then
-            echo "No simulator .app bundle found" >&2
+            echo "No simulator .app bundle found in bin/" >&2
             exit 1
           fi
           echo "Packaging: $APP_DIR"
+          if [ ! -f "$APP_DIR/Info.plist" ]; then
+            echo "Info.plist missing from $APP_DIR" >&2
+            exit 1
+          fi
           mkdir -p "$CM_BUILD_DIR/appetize"
-          zip -r "$CM_BUILD_DIR/appetize/app-simulator.zip" "$APP_DIR"
+          cd "$(dirname "$APP_DIR")"
+          zip -r "$CM_BUILD_DIR/appetize/app-simulator.zip" "$(basename "$APP_DIR")"
+          unzip -l "$CM_BUILD_DIR/appetize/app-simulator.zip" | head -n 20
 
     artifacts:
       - appetize/app-simulator.zip
